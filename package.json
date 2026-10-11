@@ -6,22 +6,45 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "smoke:live": "tsx --conditions=react-server --env-file=.env.local scripts/smoke-live.ts",
+    "test:media": "rm -rf .data/test-pglite-auth .data/test-media-auth .data/test-pglite .data/test-media .data/test-pglite-photo .data/test-media-photo .data/test-pglite-c .data/test-media-c .data/test-pglite-d .data/test-media-d .data/test-pglite-qa .data/test-media-qa .data/test-pglite-age .data/test-media-age .data/test-pglite-e .data/test-media-e && tsx --conditions=react-server scripts/test-auth.ts && tsx --conditions=react-server scripts/test-character-sheet.ts && tsx --conditions=react-server scripts/test-chat-photo.ts && tsx --conditions=react-server scripts/test-phase-c.ts && tsx --conditions=react-server scripts/test-phase-d.ts && tsx --conditions=react-server scripts/test-qa.ts && tsx --conditions=react-server scripts/test-age.ts && tsx --conditions=react-server scripts/test-phase-e.ts && tsx --conditions=react-server scripts/test-providers.ts && tsx --conditions=react-server scripts/test-storage.ts",
+    "import:build-media": "tsx scripts/import-build-media.ts",
+    "test:auth": "rm -rf .data/test-pglite-auth .data/test-media-auth && tsx --conditions=react-server scripts/test-auth.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^1.3.24",
+    "@contentauth/c2pa-node": "^0.9.9",
+    "@electric-sql/pglite": "^0.5.8",
+    "@vercel/blob": "^2.8.1",
+    "ai": "^4.3.19",
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.45.4",
+    "fflate": "^0.8.3",
+    "inngest": "^4.23.0",
+    "nanoid": "^5.1.16",
+    "next": "15.5.27",
+    "postgres": "^3.4.9",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "next": "15.5.27"
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "15.5.27",
-    "@eslint/eslintrc": "^3"
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
   }
 }
