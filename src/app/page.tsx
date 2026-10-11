@@ -42,7 +42,7 @@ export default function Home() {
       </section>
 
       <section id="features" className="mx-auto max-w-6xl px-6 pb-24">
-        <h2 className="text-center text-3xl font-semibold">Everything DesireBots does — and much more</h2>
+        <h2 className="text-center text-3xl font-semibold">Everything you need to launch an AI persona</h2>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map(([icon, title, body]) => (
             <div key={title} className="card p-5">

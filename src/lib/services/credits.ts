@@ -1,11 +1,18 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
+import { headers } from "next/headers";
+import { rateLimit } from "@/lib/rate-limit";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/ids";
 
 const { creditLedger } = schema;
 
-export const WELCOME_CREDITS = Number(process.env.WELCOME_CREDITS ?? 25);
+/** Low by default: fans are anonymous cookies, so the free balance is a teaser, not a giveaway. */
+export const WELCOME_CREDITS = Number(process.env.WELCOME_CREDITS ?? 5);
+/** Max welcome grants per client IP per 24h (cookie clearing can't farm past this). */
+export const WELCOME_GRANTS_PER_IP_PER_DAY = Number(process.env.WELCOME_GRANTS_PER_IP_PER_DAY ?? 2);
+/** Global ceiling on welcome grants per 24h, bounding worst-case provider spend. 0 disables grants. */
+export const WELCOME_GRANTS_PER_DAY = Number(process.env.WELCOME_GRANTS_PER_DAY ?? 300);
 export const PHOTO_COST = {
   standard: Number(process.env.PHOTO_COST_STANDARD ?? 5),
   premium: Number(process.env.PHOTO_COST_PREMIUM ?? 10),
@@ -14,12 +21,43 @@ export const PHOTO_COST = {
   video: Number(process.env.VIDEO_COST ?? 20),
 } as const;
 
-/** Grants the one-time welcome balance (idempotent via unique (ref_id, reason)). */
+async function requestIp(): Promise<string | null> {
+  try {
+    const h = await headers();
+    return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  } catch {
+    return null; // outside a request (scripts, background jobs)
+  }
+}
+
+/**
+ * Grants the one-time welcome balance (idempotent via unique (ref_id, reason)).
+ * Anti-farming: anonymous fans are just a cookie, so new grants are also capped per client IP
+ * and globally per 24h. Users over a cap simply start at 0 credits and can buy more.
+ */
 export async function ensureWelcomeGrant(endUserId: string) {
+  if (WELCOME_CREDITS <= 0 || WELCOME_GRANTS_PER_DAY <= 0) return;
   const db = await getDb();
+  const refId = `welcome:${endUserId}`;
+  const [existing] = await db
+    .select({ id: creditLedger.id })
+    .from(creditLedger)
+    .where(and(eq(creditLedger.refId, refId), eq(creditLedger.reason, "welcome_grant")));
+  if (existing) return;
+
+  const since = new Date(Date.now() - 24 * 3600_000);
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(creditLedger)
+    .where(and(eq(creditLedger.reason, "welcome_grant"), gte(creditLedger.createdAt, since)));
+  if (n >= WELCOME_GRANTS_PER_DAY) return;
+
+  const ip = await requestIp();
+  if (ip && !(await rateLimit(`welcome:ip:${ip}`, { limit: WELCOME_GRANTS_PER_IP_PER_DAY, windowMs: 24 * 3600_000 }))) return;
+
   await db
     .insert(creditLedger)
-    .values({ id: newId("cred"), endUserId, delta: WELCOME_CREDITS, reason: "welcome_grant", refId: `welcome:${endUserId}` })
+    .values({ id: newId("cred"), endUserId, delta: WELCOME_CREDITS, reason: "welcome_grant", refId })
     .onConflictDoNothing();
 }
 

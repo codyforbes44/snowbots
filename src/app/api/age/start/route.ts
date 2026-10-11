@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   const uid = (await cookies()).get(USER_COOKIE)?.value;
   if (!uid) return Response.json({ error: "Missing session" }, { status: 401 });
-  if (!rateLimit(`age:${uid}`, { limit: 5, windowMs: 10 * 60_000 })) return Response.json({ error: "Too many attempts" }, { status: 429 });
+  if (!(await rateLimit(`age:${uid}`, { limit: 5, windowMs: 10 * 60_000 }))) return Response.json({ error: "Too many attempts" }, { status: 429 });
 
   const form = await req.formData().catch(() => null);
   const origin = new URL(req.url).origin;

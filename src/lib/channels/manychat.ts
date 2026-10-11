@@ -98,7 +98,7 @@ export async function handleManychatMessage(
   opts: { timeoutMs?: number } = {},
 ): Promise<DynamicBlock> {
   const contentType = inbound.channel ?? defaultType;
-  if (!rateLimit(`mc:${bot.id}:${inbound.subscriber_id}`, { limit: 12, windowMs: 60_000 })) {
+  if (!(await rateLimit(`mc:${bot.id}:${inbound.subscriber_id}`, { limit: 12, windowMs: 60_000 }))) {
     return dynamicBlock(contentType, [{ type: "text", text: "One sec, catching up on messages! ❄️" }]);
   }
   const { endUserId, isNew } = await resolveSubscriber(bot.id, inbound.subscriber_id, inbound.first_name);
