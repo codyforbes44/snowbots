@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   const endUserId = (await cookies()).get(USER_COOKIE)?.value;
   if (!endUserId) return Response.json({ error: "Missing session" }, { status: 401 });
 
-  if (!rateLimit(`chat:${endUserId}`, { limit: 20, windowMs: 60_000 })) {
+  if (!(await rateLimit(`chat:${endUserId}`, { limit: 20, windowMs: 60_000 }))) {
     return staticReply("Whoa, slow down a little! ❄️ Give me a moment to catch up.", 429);
   }
 

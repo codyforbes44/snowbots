@@ -148,7 +148,7 @@ async function createUserImage(opts: {
   delivery?: ChannelDelivery;
 }): Promise<PhotoRequestResult> {
   const { bot, endUserId } = opts;
-  if (!rateLimit(`photo:${endUserId}`, { limit: 6, windowMs: 10 * 60_000 })) return { ok: false, reason: "rate_limited" };
+  if (!(await rateLimit(`photo:${endUserId}`, { limit: 6, windowMs: 10 * 60_000 }))) return { ok: false, reason: "rate_limited" };
 
   const pricing = pricingFor(bot);
   const locked = pricing.mode === "blur_unlock";

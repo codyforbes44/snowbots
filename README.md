@@ -118,3 +118,23 @@ Tests: `npm run test:auth`.
 ## Next up (Phase 1 remainder)
 Orgs/teams · Stripe Billing/Connect paywalls & credits · PostHog events/A-B tests · Upstash rate limiting ·
 Cloudflare for SaaS domain verification · Langfuse tracing/evals · Playwright E2E.
+
+## Jessica Snow bot
+
+Persona data lives in `src/lib/personas/jessica.ts` (from `persona/knowledge_base.md` and
+`persona/canonical_look_v2.md`): Florida-born, UF alum, lives in Dallas (never LA); look v2 is
+jet-black hair, green eyes and freckles. The seed is idempotent:
+
+```bash
+# Local (PGlite; stop the dev server first)
+npm run seed:jessica -- --publish
+# Production (Neon): pull prod env locally, then run once
+vercel env pull .env.production.local --environment=production
+npx tsx --conditions=react-server --env-file=.env.production.local scripts/seed-jessica.ts --publish --owner=you@example.com
+# Optional: also import jessicasnow.me / snowglo.me pages (skips any page mentioning Los Angeles or the v1 look)
+#   add --crawl
+npm run test:jessica   # seed idempotency, persona prompt, mock chat, credit caps, rate limit
+```
+
+The seed adds an inactive v2 character sheet (text only). Next step: generate and approve an anchor
+on the bot's Look page (or `scripts/seed-demo-sheet.ts jessica`), then train the LoRA.

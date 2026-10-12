@@ -47,7 +47,7 @@ export async function requestVideo(opts: {
   if (!source) return { ok: false, reason: "no_photo_to_animate" };
   if (source.locked && !source.unlockedAt) return { ok: false, reason: "locked_source" };
   if (!(await checkLlmText(bot, [args.motion]))) return { ok: false, reason: "not_allowed" };
-  if (!rateLimit(`video:${endUserId}`, { limit: 3, windowMs: 10 * 60_000 })) return { ok: false, reason: "rate_limited" };
+  if (!(await rateLimit(`video:${endUserId}`, { limit: 3, windowMs: 10 * 60_000 }))) return { ok: false, reason: "rate_limited" };
 
   // Videos are always paid upfront (a blurred-video paywall would cost a full generation per tease).
   const id = newId("vid");

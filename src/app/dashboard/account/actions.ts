@@ -13,7 +13,7 @@ const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 export async function resendVerificationAction(_: ActionState): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { error: "Please sign in again." };
-  if (!rateLimit(`verify:resend:${user.id}`, { limit: 3, windowMs: 15 * 60_000 })) return { error: "Too many emails. Try again in a few minutes." };
+  if (!(await rateLimit(`verify:resend:${user.id}`, { limit: 3, windowMs: 15 * 60_000 }))) return { error: "Too many emails. Try again in a few minutes." };
   const r = await resendVerification(user.id);
   return r.ok ? { ok: r.message } : { error: r.error };
 }
@@ -21,7 +21,7 @@ export async function resendVerificationAction(_: ActionState): Promise<ActionSt
 export async function changePasswordAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { error: "Please sign in again." };
-  if (!rateLimit(`pw:change:${user.id}`, { limit: 6, windowMs: 15 * 60_000 })) return { error: "Too many attempts. Wait a few minutes." };
+  if (!(await rateLimit(`pw:change:${user.id}`, { limit: 6, windowMs: 15 * 60_000 }))) return { error: "Too many attempts. Wait a few minutes." };
   if (str(fd, "next") !== str(fd, "confirm")) return { error: "New passwords don't match." };
   const r = await changePassword(user.id, str(fd, "current"), str(fd, "next"));
   return r.ok ? { ok: r.message } : { error: r.error };
