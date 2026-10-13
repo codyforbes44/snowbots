@@ -9,12 +9,18 @@ import { isMockMode } from "@/lib/ai/router";
 import { pricingFor } from "@/lib/media/chat-photo";
 import { USER_COOKIE } from "@/lib/constants";
 import { isAgeVerified, matureReadiness } from "@/lib/safety/age";
+import { isAttested } from "@/lib/safety/attestation";
 
 /** Shared renderer for /b/[slug] and custom-domain /d/[host] routes. */
 export async function BotChatPage({ bot, returnPath }: { bot: BotWithVersion | null; returnPath: string }) {
   if (!bot || !bot.published) notFound();
 
   const uid = (await cookies()).get(USER_COOKIE)?.value;
+
+  // 18+ self-attestation + Terms: required before the first chat (and before any Mature age check).
+  if (!(await isAttested(uid))) {
+    return <AttestationGate name={bot.name} returnPath={returnPath} />;
+  }
 
   // Mature characters: nothing (not even history) renders until the visitor is a verified adult.
   if (bot.contentTier === "mature") {
@@ -79,6 +85,41 @@ function AgeGate({ name, returnPath }: { name: string; returnPath: string }) {
           <button className="btn-primary w-full">Verify my age</button>
         </form>
         <p className="mt-4 text-xs text-muted">All characters are fictional adults (25+).</p>
+      </div>
+    </main>
+  );
+}
+
+function AttestationGate({ name, returnPath }: { name: string; returnPath: string }) {
+  return (
+    <main className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" role="dialog" aria-modal="true" aria-labelledby="attest-title">
+      <div className="card w-full max-w-md p-6 text-center">
+        <p className="text-xs uppercase tracking-wide text-muted">Adults only · 18+</p>
+        <h1 id="attest-title" className="mt-2 text-xl font-semibold">Before you chat with {name}</h1>
+        <p className="mt-3 text-sm text-muted">
+          {name} is an AI character. This chat is for adults. Please confirm you&apos;re at least 18 years old and agree to the Terms.
+        </p>
+        <form action="/api/attest" method="post" className="mt-6 space-y-4 text-left">
+          <input type="hidden" name="returnPath" value={returnPath} />
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="terms" required className="mt-0.5" />
+            <span>
+              I&apos;m 18 or older and I agree to the{" "}
+              <a href="/terms" target="_blank" rel="noopener" className="underline">
+                Terms
+              </a>
+              .
+            </span>
+          </label>
+          <div className="flex gap-3">
+            <button name="decision" value="yes" className="btn-primary flex-1">
+              Yes, I&apos;m 18+
+            </button>
+            <button name="decision" value="no" formNoValidate className="btn-ghost flex-1">
+              No
+            </button>
+          </div>
+        </form>
       </div>
     </main>
   );

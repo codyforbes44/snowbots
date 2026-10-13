@@ -162,6 +162,9 @@ export const domains = pgTable("domains", {
 export const endUsers = pgTable("end_users", {
   id: text("id").primaryKey(),
   ageVerifiedAt: timestamp("age_verified_at", { withTimezone: true }),
+  /** 18+ self-attestation + Terms acceptance (lightweight gate in front of real age verification). */
+  adultAttestedAt: timestamp("adult_attested_at", { withTimezone: true }),
+  termsVersion: text("terms_version"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
