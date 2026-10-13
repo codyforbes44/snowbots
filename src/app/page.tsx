@@ -1,3 +1,4 @@
+import { LegalFooter } from "@/components/legal-footer";
 import Link from "next/link";
 
 const FEATURES = [
@@ -71,9 +72,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-border py-8 text-center text-xs text-muted">
-        © {new Date().getFullYear()} SnowBots · AI characters are clearly disclosed as AI.
-      </footer>
+      <LegalFooter note={`© ${new Date().getFullYear()} SnowBots · AI characters are clearly disclosed as AI.`} />
     </div>
   );
 }

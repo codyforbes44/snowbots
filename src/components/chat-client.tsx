@@ -1,5 +1,6 @@
 "use client";
 
+import { LegalFooter } from "@/components/legal-footer";
 import { useChat } from "ai/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Message } from "ai";
@@ -222,6 +223,7 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
         <p className="mt-2 text-center text-[10px] text-muted">
           {bot.name} is an AI character. Responses are generated and may be inaccurate.
         </p>
+        <LegalFooter compact />
       </form>
     </div>
   );

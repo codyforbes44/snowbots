@@ -30,7 +30,12 @@ export default async function SignupPage() {
         </div>
         <label className="flex items-start gap-2 text-xs text-muted">
           <input type="checkbox" name="terms" className="mt-0.5" required />
-          <span>I&apos;m 18+ and agree that characters I create are fictional adults, not based on real people.</span>
+          <span>
+            I&apos;m 18+, I agree to the{" "}
+            <a href="/terms" target="_blank" rel="noopener" className="underline">Terms</a> and{" "}
+            <a href="/acceptable-use" target="_blank" rel="noopener" className="underline">Acceptable Use Policy</a>, and characters I create are
+            fictional adults, not based on real people.
+          </span>
         </label>
       </ActionForm>
       <p className="mt-6 text-center text-sm text-muted">

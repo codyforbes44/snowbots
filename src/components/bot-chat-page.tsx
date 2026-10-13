@@ -1,3 +1,4 @@
+import { LegalFooter } from "@/components/legal-footer";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Message } from "ai";
@@ -85,6 +86,9 @@ function AgeGate({ name, returnPath }: { name: string; returnPath: string }) {
           <button className="btn-primary w-full">Verify my age</button>
         </form>
         <p className="mt-4 text-xs text-muted">All characters are fictional adults (25+).</p>
+        <div className="mt-4">
+          <LegalFooter compact />
+        </div>
       </div>
     </main>
   );
@@ -107,6 +111,10 @@ function AttestationGate({ name, returnPath }: { name: string; returnPath: strin
               I&apos;m 18 or older and I agree to the{" "}
               <a href="/terms" target="_blank" rel="noopener" className="underline">
                 Terms
+              </a>{" "}
+              and have read the{" "}
+              <a href="/privacy" target="_blank" rel="noopener" className="underline">
+                Privacy Policy
               </a>
               .
             </span>
@@ -120,6 +128,9 @@ function AttestationGate({ name, returnPath }: { name: string; returnPath: strin
             </button>
           </div>
         </form>
+        <div className="mt-4">
+          <LegalFooter compact />
+        </div>
       </div>
     </main>
   );
