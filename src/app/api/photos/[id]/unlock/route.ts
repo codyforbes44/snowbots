@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { attestationRequired, isAttested } from "@/lib/safety/attestation";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { unlockPhoto } from "@/lib/media/chat-photo";
@@ -12,6 +13,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const uid = (await cookies()).get(USER_COOKIE)?.value;
   if (!uid) return Response.json({ ok: false, reason: "unauthorized" }, { status: 401 });
+  if (!(await isAttested(uid))) return attestationRequired();
   if (!(await rateLimit(`unlock:${uid}`, { limit: 20, windowMs: 60_000 }))) {
     return Response.json({ ok: false, reason: "rate_limited" }, { status: 429 });
   }

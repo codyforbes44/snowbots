@@ -167,7 +167,13 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
                 <span className="animate-pulse">•••</span>
               </div>
             )}
-            {error && <p className="text-center text-xs text-red-400">Something went wrong. Please try again.</p>}
+            {error && (
+              <p className="text-center text-xs text-red-400">
+                {error.message.includes("age_attestation_required")
+                  ? "Please confirm you're 18+ to keep chatting. Reload the page to continue."
+                  : "Something went wrong. Please try again."}
+              </p>
+            )}
           </div>
         </div>
 

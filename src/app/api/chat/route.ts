@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { attestationRequired, isAttested } from "@/lib/safety/attestation";
 import { after } from "next/server";
 import { createDataStreamResponse, formatDataStreamPart, streamText } from "ai";
 import { z } from "zod";
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
 
   const bot = await getBotById(botId);
   if (!bot || !bot.published) return Response.json({ error: "Bot not found" }, { status: 404 });
+  if (!(await isAttested(endUserId))) return attestationRequired();
 
   const input: TurnInput = { bot, endUserId, message, channel: "web" };
   const turn = await prepareTurn(input);

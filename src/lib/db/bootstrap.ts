@@ -146,6 +146,8 @@ CREATE INDEX IF NOT EXISTS credit_ledger_user_idx ON credit_ledger (end_user_id)
 CREATE UNIQUE INDEX IF NOT EXISTS credit_ledger_ref_reason_uidx ON credit_ledger (ref_id, reason) WHERE ref_id IS NOT NULL;
 
 -- Additive migrations for databases created by earlier versions.
+ALTER TABLE end_users ADD COLUMN IF NOT EXISTS adult_attested_at timestamptz;
+ALTER TABLE end_users ADD COLUMN IF NOT EXISTS terms_version text;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS attachments jsonb NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE media_assets ADD COLUMN IF NOT EXISTS end_user_id text;
 ALTER TABLE media_assets ADD COLUMN IF NOT EXISTS route text;
