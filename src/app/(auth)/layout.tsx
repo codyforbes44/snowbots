@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalFooter } from "@/components/legal-footer";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -8,6 +9,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           ❄️ SnowBots
         </Link>
         <div className="card p-6">{children}</div>
+        <div className="mt-6">
+          <LegalFooter compact />
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { USER_COOKIE } from "@/lib/constants";
+import { LEGAL_PATHS } from "@/lib/legal";
 
 /** Must match SESSION_COOKIE in lib/auth/session.ts (middleware can't import server-only modules). */
 const SESSION_COOKIE = "sb_session";
@@ -27,7 +28,9 @@ export function middleware(req: NextRequest) {
   }
 
   let res: NextResponse;
-  if (!isAppHost && !url.pathname.startsWith("/api") && !url.pathname.startsWith("/d/")) {
+  // Legal pages are shared by every domain (custom domains included), so never rewrite them.
+  const isLegal = LEGAL_PATHS.includes(url.pathname);
+  if (!isAppHost && !isLegal && !url.pathname.startsWith("/api") && !url.pathname.startsWith("/d/")) {
     const rewritten = url.clone();
     rewritten.pathname = `/d/${host}${url.pathname === "/" ? "" : url.pathname}`;
     res = NextResponse.rewrite(rewritten);

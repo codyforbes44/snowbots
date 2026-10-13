@@ -7,7 +7,8 @@ import { getDb, schema } from "@/lib/db";
  * which still applies to Mature bots. Bump TERMS_VERSION when /terms changes materially: fans who
  * accepted an older version are asked again.
  */
-export const TERMS_VERSION = process.env.TERMS_VERSION ?? "2026-10-12";
+import { TERMS_VERSION } from "@/lib/legal";
+export { TERMS_VERSION };
 export const ATTESTATION_REQUIRED_ERROR = "age_attestation_required";
 
 export async function isAttested(endUserId: string | null | undefined): Promise<boolean> {
