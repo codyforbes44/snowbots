@@ -1,5 +1,5 @@
+import { anonMessagesLeft, getFanContext } from "@/lib/fan/accounts";
 import { LegalFooter } from "@/components/legal-footer";
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Message } from "ai";
 import { ChatClient } from "@/components/chat-client";
@@ -8,7 +8,6 @@ import { getHistory, getOrCreateConversation } from "@/lib/services/conversation
 import { track } from "@/lib/services/analytics";
 import { isMockMode } from "@/lib/ai/router";
 import { pricingFor } from "@/lib/media/chat-photo";
-import { USER_COOKIE } from "@/lib/constants";
 import { isAgeVerified, matureReadiness } from "@/lib/safety/age";
 import { isAttested } from "@/lib/safety/attestation";
 
@@ -16,7 +15,8 @@ import { isAttested } from "@/lib/safety/attestation";
 export async function BotChatPage({ bot, returnPath }: { bot: BotWithVersion | null; returnPath: string }) {
   if (!bot || !bot.published) notFound();
 
-  const uid = (await cookies()).get(USER_COOKIE)?.value;
+  const fan = await getFanContext();
+  const uid = fan.endUserId;
 
   // 18+ self-attestation + Terms: required before the first chat (and before any Mature age check).
   if (!(await isAttested(uid))) {
@@ -66,6 +66,7 @@ export async function BotChatPage({ bot, returnPath }: { bot: BotWithVersion | n
         unlockCost: pricingFor(bot).unlockCost,
       }}
       initialMessages={history}
+      fan={{ loggedIn: fan.loggedIn, anonLeft: fan.loggedIn ? null : await anonMessagesLeft(fan.deviceId), returnPath }}
       mockMode={isMockMode()}
     />
   );

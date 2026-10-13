@@ -16,6 +16,8 @@
     "test:auth": "rm -rf .data/test-pglite-auth .data/test-media-auth && tsx --conditions=react-server scripts/test-auth.ts",
     "seed:jessica": "tsx --conditions=react-server scripts/seed-jessica.ts",
     "test:jessica": "rm -rf .data/test-pglite-jessica && tsx --conditions=react-server scripts/test-jessica.ts",
+    "test:fan": "rm -rf .data/test-pglite-fan .data/test-media-fan && tsx --conditions=react-server scripts/test-fan-accounts.ts",
+    "e2e:fan": "tsx scripts/e2e-fan-accounts.ts",
     "test:attestation": "rm -rf .data/test-pglite-attest && tsx --conditions=react-server scripts/test-attestation.ts"
   },
   "dependencies": {

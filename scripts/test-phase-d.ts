@@ -5,6 +5,8 @@ import http from "node:http";
 process.env.PGLITE_DIR = "./.data/test-pglite-d";
 process.env.MEDIA_DIR = "./.data/test-media-d";
 process.env.WELCOME_CREDITS = "60";
+// These suites exercise credits on anonymous ids; give them the same trial so the ledger math is unchanged.
+process.env.ANON_TRIAL_CREDITS = "60";
 process.env.PHOTO_COST_STANDARD = "5";
 process.env.VIDEO_COST = "20";
 process.env.VIDEO_POLL_INTERVAL_MS = "50";

@@ -64,7 +64,8 @@ async function main() {
     assert(out.text.length > 0, `mock reply: ${out.text.slice(0, 80)}`);
   }
 
-  console.log("welcome credits caps");
+  console.log("welcome credits caps (anonymous trial path, same caps as account grants)");
+  process.env.ANON_TRIAL_CREDITS = "5";
   const credits = await import("@/lib/services/credits");
   for (const u of ["usr_w1", "usr_w2", "usr_w3", "usr_w4"]) await credits.ensureWelcomeGrant(u);
   await credits.ensureWelcomeGrant("usr_w1");

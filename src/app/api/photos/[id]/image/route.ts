@@ -1,8 +1,7 @@
-import { cookies } from "next/headers";
+import { getFanId } from "@/lib/fan/accounts";
 import { isMatureAsset, photoKeyForSignedLink, photoKeyForUser } from "@/lib/media/chat-photo";
 import { isAgeVerified } from "@/lib/safety/age";
 import { storage } from "@/lib/media/storage";
-import { USER_COOKIE } from "@/lib/constants";
 import { verifyAssetToken } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -27,14 +26,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     key = await photoKeyForSignedLink(id, variant);
     shared = true;
   } else {
-    const uid = (await cookies()).get(USER_COOKIE)?.value;
+    const uid = await getFanId();
     if (!uid) return new Response("Unauthorized", { status: 401 });
     key = await photoKeyForUser(id, uid, variant);
   }
   if (!key) return new Response(variant === "full" ? "Locked or not found" : "Not found", { status: variant === "full" ? 403 : 404 });
   if (await isMatureAsset(id)) {
     // Mature media: never via shareable links; owner must (still) be a verified adult.
-    const uid = (await cookies()).get(USER_COOKIE)?.value;
+    const uid = await getFanId();
     if (shared || !(await isAgeVerified(uid))) return new Response("Age verification required", { status: 403 });
   }
 

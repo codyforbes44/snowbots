@@ -8,6 +8,8 @@ import path from "node:path";
 process.env.PGLITE_DIR = "./.data/test-pglite-c";
 process.env.MEDIA_DIR = "./.data/test-media-c";
 process.env.WELCOME_CREDITS = "30";
+// These suites exercise credits on anonymous ids; give them the same trial so the ledger math is unchanged.
+process.env.ANON_TRIAL_CREDITS = "30";
 process.env.PHOTO_COST_STANDARD = "5";
 process.env.LORA_POLL_INTERVAL_MS = "50";
 
