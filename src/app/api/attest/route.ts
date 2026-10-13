@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { USER_COOKIE } from "@/lib/constants";
+import { getFanId } from "@/lib/fan/accounts";
 import { rateLimit } from "@/lib/rate-limit";
 import { safeNext } from "@/lib/auth/redirect";
 import { recordAttestation } from "@/lib/safety/attestation";
@@ -12,7 +11,7 @@ const goodbye = `<!doctype html><html lang="en"><head><meta charset="utf-8"><met
 
 /** Form POST from the 18+ gate: decision=yes records the attestation; anything else shows a polite exit. */
 export async function POST(req: Request) {
-  const uid = (await cookies()).get(USER_COOKIE)?.value;
+  const uid = await getFanId();
   if (!uid) return Response.json({ error: "Missing session" }, { status: 401 });
   // Same-origin form posts only.
   const origin = req.headers.get("origin");

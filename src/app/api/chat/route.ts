@@ -1,11 +1,10 @@
-import { cookies } from "next/headers";
+import { consumeAnonMessage, getFanContext, loginRequired } from "@/lib/fan/accounts";
 import { attestationRequired, isAttested } from "@/lib/safety/attestation";
 import { after } from "next/server";
 import { createDataStreamResponse, formatDataStreamPart, streamText } from "ai";
 import { z } from "zod";
 import { getBotById } from "@/lib/services/bots";
 import { rateLimit } from "@/lib/rate-limit";
-import { USER_COOKIE } from "@/lib/constants";
 import { finishTurn, prepareTurn, type TurnInput } from "@/lib/chat/engine";
 
 export const runtime = "nodejs";
@@ -34,7 +33,8 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
   const { botId, message } = parsed.data;
 
-  const endUserId = (await cookies()).get(USER_COOKIE)?.value;
+  const fan = await getFanContext();
+  const endUserId = fan.endUserId;
   if (!endUserId) return Response.json({ error: "Missing session" }, { status: 401 });
 
   if (!(await rateLimit(`chat:${endUserId}`, { limit: 20, windowMs: 60_000 }))) {
@@ -44,6 +44,8 @@ export async function POST(req: Request) {
   const bot = await getBotById(botId);
   if (!bot || !bot.published) return Response.json({ error: "Bot not found" }, { status: 404 });
   if (!(await isAttested(endUserId))) return attestationRequired();
+  // Login wall: signed-out fans get FAN_ANON_MESSAGE_LIMIT free messages per device.
+  if (!fan.loggedIn && !(await consumeAnonMessage(endUserId))) return loginRequired();
 
   const input: TurnInput = { bot, endUserId, message, channel: "web" };
   const turn = await prepareTurn(input);

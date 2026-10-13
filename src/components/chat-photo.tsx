@@ -74,6 +74,10 @@ export function ChatPhoto({ photoId, botName, pending = false, unlockCost, kind 
       const res = await fetch(`/api/photos/${photoId}/unlock`, { method: "POST" });
       const body = (await res.json()) as { ok: boolean; balance?: number; reason?: string; cost?: number };
       if (typeof body.balance === "number") onBalance?.(body.balance);
+      if (res.status === 401) {
+        setUnlockError("Sign in to unlock photos.");
+        return;
+      }
       if (!body.ok) {
         setUnlockError(body.reason === "insufficient_credits" ? `Not enough credits (${body.cost ?? unlockCost} needed).` : "Couldn't unlock right now.");
         return;
@@ -140,7 +144,11 @@ export function ChatPhoto({ photoId, botName, pending = false, unlockCost, kind 
           <button onClick={unlock} disabled={unlocking} className="btn-primary rounded-full px-4 py-2 text-xs">
             {unlocking ? "Unlocking…" : `Unlock for 💎 ${unlockCost ?? "?"}`}
           </button>
-          {unlockError && <span className="rounded bg-black/60 px-2 py-1 text-[11px] text-amber-200">{unlockError}</span>}
+          {unlockError && (
+            <span className="rounded bg-black/60 px-2 py-1 text-[11px] text-amber-200">
+              {unlockError.startsWith("Sign in") ? <a href="/account" className="underline">{unlockError}</a> : unlockError}
+            </span>
+          )}
         </div>
       )}
       {!photo.locked && loaded && (

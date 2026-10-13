@@ -4,6 +4,8 @@ import { LEGAL_PATHS } from "@/lib/legal";
 
 /** Must match SESSION_COOKIE in lib/auth/session.ts (middleware can't import server-only modules). */
 const SESSION_COOKIE = "sb_session";
+/** Fan account pages, shared by every domain so magic links and cookies stay on the fan's host. */
+const FAN_PATHS = ["/account", "/check-email"];
 
 /**
  * - Issues an anonymous end-user ID cookie.
@@ -28,8 +30,9 @@ export function middleware(req: NextRequest) {
   }
 
   let res: NextResponse;
-  // Legal pages are shared by every domain (custom domains included), so never rewrite them.
-  const isLegal = LEGAL_PATHS.includes(url.pathname);
+  // Legal + fan account pages are shared by every domain (custom domains included), so never rewrite them.
+  const isLegal =
+    LEGAL_PATHS.includes(url.pathname) || FAN_PATHS.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`));
   if (!isAppHost && !isLegal && !url.pathname.startsWith("/api") && !url.pathname.startsWith("/d/")) {
     const rewritten = url.clone();
     rewritten.pathname = `/d/${host}${url.pathname === "/" ? "" : url.pathname}`;

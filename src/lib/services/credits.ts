@@ -7,7 +7,7 @@ import { newId } from "@/lib/ids";
 
 const { creditLedger } = schema;
 
-/** Low by default: fans are anonymous cookies, so the free balance is a teaser, not a giveaway. */
+/** Granted once per verified fan account (email). Anonymous fans get ANON_TRIAL_CREDITS instead. */
 export const WELCOME_CREDITS = Number(process.env.WELCOME_CREDITS ?? 5);
 /** Max welcome grants per client IP per 24h (cookie clearing can't farm past this). */
 export const WELCOME_GRANTS_PER_IP_PER_DAY = Number(process.env.WELCOME_GRANTS_PER_IP_PER_DAY ?? 2);
@@ -30,35 +30,55 @@ async function requestIp(): Promise<string | null> {
   }
 }
 
-/**
- * Grants the one-time welcome balance (idempotent via unique (ref_id, reason)).
- * Anti-farming: anonymous fans are just a cookie, so new grants are also capped per client IP
- * and globally per 24h. Users over a cap simply start at 0 credits and can buy more.
- */
-export async function ensureWelcomeGrant(endUserId: string) {
-  if (WELCOME_CREDITS <= 0 || WELCOME_GRANTS_PER_DAY <= 0) return;
-  const db = await getDb();
-  const refId = `welcome:${endUserId}`;
-  const [existing] = await db
-    .select({ id: creditLedger.id })
-    .from(creditLedger)
-    .where(and(eq(creditLedger.refId, refId), eq(creditLedger.reason, "welcome_grant")));
-  if (existing) return;
+/** Free trial balance for signed-out fans (default 0: sign in to get WELCOME_CREDITS). */
+export const ANON_TRIAL_CREDITS = () => Number(process.env.ANON_TRIAL_CREDITS ?? 0);
 
+/** Global + per-IP caps (backstop on top of one-grant-per-email). */
+async function underWelcomeCaps(): Promise<boolean> {
+  if (WELCOME_GRANTS_PER_DAY <= 0) return false;
+  const db = await getDb();
   const since = new Date(Date.now() - 24 * 3600_000);
   const [{ n }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(creditLedger)
     .where(and(eq(creditLedger.reason, "welcome_grant"), gte(creditLedger.createdAt, since)));
-  if (n >= WELCOME_GRANTS_PER_DAY) return;
-
+  if (n >= WELCOME_GRANTS_PER_DAY) return false;
   const ip = await requestIp();
-  if (ip && !(await rateLimit(`welcome:ip:${ip}`, { limit: WELCOME_GRANTS_PER_IP_PER_DAY, windowMs: 24 * 3600_000 }))) return;
+  if (ip && !(await rateLimit(`welcome:ip:${ip}`, { limit: WELCOME_GRANTS_PER_IP_PER_DAY, windowMs: 24 * 3600_000 }))) return false;
+  return true;
+}
 
-  await db
-    .insert(creditLedger)
-    .values({ id: newId("cred"), endUserId, delta: WELCOME_CREDITS, reason: "welcome_grant", refId })
-    .onConflictDoNothing();
+/**
+ * Grants the one-time free balance (idempotent via unique (ref_id, reason)).
+ * - Verified fan account (endUserId is the account's primary id): WELCOME_CREDITS, once per
+ *   email address ever (fan_welcome_claims survives account deletion).
+ * - Anonymous fan: ANON_TRIAL_CREDITS (default 0), once per device id.
+ * Both are still capped per client IP and globally per 24h; over a cap the fan simply starts at 0
+ * (verified accounts are retried on a later visit).
+ */
+export async function ensureWelcomeGrant(endUserId: string) {
+  const db = await getDb();
+  const { verifiedAccountFor, claimWelcome, releaseWelcome } = await import("@/lib/fan/accounts");
+  const account = await verifiedAccountFor(endUserId);
+  const amount = account ? WELCOME_CREDITS : ANON_TRIAL_CREDITS();
+  if (amount <= 0) return;
+  const refId = account ? `welcome:acct:${account.id}` : `welcome:${endUserId}`;
+  const [existing] = await db
+    .select({ id: creditLedger.id })
+    .from(creditLedger)
+    .where(and(eq(creditLedger.refId, refId), eq(creditLedger.reason, "welcome_grant")));
+  if (existing) return;
+  if (!(await underWelcomeCaps())) return;
+  if (account && !(await claimWelcome(account.email))) return; // this email already got its grant
+  try {
+    await db
+      .insert(creditLedger)
+      .values({ id: newId("cred"), endUserId, delta: amount, reason: "welcome_grant", refId })
+      .onConflictDoNothing();
+  } catch (err) {
+    if (account) await releaseWelcome(account.email);
+    throw err;
+  }
 }
 
 export async function getBalance(endUserId: string): Promise<number> {

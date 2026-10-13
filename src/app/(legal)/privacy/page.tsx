@@ -47,6 +47,18 @@ export default function Page() {
             <td>Security, rate limiting and capping free welcome credits. Used transiently, not stored in our database.</td>
           </tr>
           <tr>
+            <td>
+              Fan accounts (optional): your email address, when it was verified and last used to sign in, sign-in links (stored only as hashes, expire
+              after 15 minutes, single use), fan session tokens (stored as hashes) with your browser user agent, and which of your devices are linked
+              to the account
+            </td>
+            <td>Passwordless sign-in, keeping your chats and credits across devices, granting the one-time welcome credits, and abuse prevention.</td>
+          </tr>
+          <tr>
+            <td>A keyed hash of your email address (not reversible without our secret key)</td>
+            <td>Making sure each email gets the free welcome credits only once. Kept after account deletion for that purpose only.</td>
+          </tr>
+          <tr>
             <td>Creator accounts: email, password hash (scrypt), session tokens (stored as hashes) with your browser user agent, audit log entries</td>
             <td>Sign-in, account security and admin auditing.</td>
           </tr>
@@ -69,7 +81,7 @@ export default function Page() {
         <li><strong>fal.ai, Black Forest Labs, xAI</strong> (and Comfy Cloud if enabled): image/video prompts, to generate media.</li>
         <li><strong>Vercel</strong>: hosting, logs and file storage (Vercel Blob). <strong>Cloudflare R2</strong> if configured for media storage.</li>
         <li><strong>Neon</strong>: our Postgres database.</li>
-        <li><strong>Resend</strong>: transactional email (verification, password reset) for account holders.</li>
+        <li><strong>Resend</strong>: transactional email (fan sign-in links, creator verification and password reset): your email address and the message.</li>
         <li><strong>Inngest</strong>: background job processing.</li>
         <li><strong>ManyChat</strong> (and Meta platforms): if you chat with a character by DM.</li>
         <li><strong>Upstash</strong>: rate-limit counters keyed by ID or IP, if enabled.</li>
@@ -82,6 +94,13 @@ export default function Page() {
         We keep chats, memories and account data while your account or fan ID is active and delete or anonymize them on request or after{" "}
         [PLACEHOLDER: retention period, e.g. 24 months of inactivity]. Payment records are kept as required by tax law.
       </p>
+      <p>
+        <strong>Deleting your fan account:</strong> signed-in fans can delete their account at any time from the{" "}
+        <Link href="/account">Account</Link> page. This immediately deletes your chats, memories, relationship progress, photo and video records,
+        usage events, age-check records, DM channel links, sessions and sign-in links on every linked device, removes your email from our records,
+        and forfeits any remaining credits. The credit ledger is kept in anonymized form (no longer linked to you) as a financial record, and the
+        keyed email hash described above is kept to prevent repeat welcome credits. Unused sign-in links are deleted within 24 hours of expiring.
+      </p>
       <h2>4. Your rights (GDPR, UK GDPR, CCPA/CPRA and similar laws)</h2>
       <ul>
         <li>Access, correct, delete or export your personal data.</li>
@@ -90,7 +109,7 @@ export default function Page() {
         <li>Complain to your local data protection authority.</li>
       </ul>
       <p>
-        To make a request, email {LEGAL.privacyEmail} and include your fan ID (shown in your chat settings when available) or account email. We may verify
+        To make a request, email {LEGAL.privacyEmail} and include your account email (or, if you never signed in, describe the browser you used). We may verify
         your request and will respond within 30 days (45 days for California requests).
       </p>
       <h2>5. Legal bases (EEA/UK)</h2>

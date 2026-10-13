@@ -1,19 +1,20 @@
-import { cookies } from "next/headers";
+import { getFanContext, loginRequired } from "@/lib/fan/accounts";
 import { attestationRequired, isAttested } from "@/lib/safety/attestation";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { unlockPhoto } from "@/lib/media/chat-photo";
 import { rateLimit } from "@/lib/rate-limit";
-import { USER_COOKIE } from "@/lib/constants";
 
 export const runtime = "nodejs";
 
 /** Spend credits to reveal a blurred photo. Idempotent: unlocking twice never charges twice. */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const uid = (await cookies()).get(USER_COOKIE)?.value;
+  const fan = await getFanContext();
+  const uid = fan.endUserId;
   if (!uid) return Response.json({ ok: false, reason: "unauthorized" }, { status: 401 });
   if (!(await isAttested(uid))) return attestationRequired();
+  if (!fan.loggedIn) return loginRequired("Sign in with your email to unlock photos.");
   if (!(await rateLimit(`unlock:${uid}`, { limit: 20, windowMs: 60_000 }))) {
     return Response.json({ ok: false, reason: "rate_limited" }, { status: 429 });
   }

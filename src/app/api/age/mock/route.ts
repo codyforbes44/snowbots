@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { USER_COOKIE } from "@/lib/constants";
+import { getFanId } from "@/lib/fan/accounts";
 import { ageProvider, completeAgeCheck, getAgeCheck, safeReturnPath } from "@/lib/safety/age";
 
 export const runtime = "nodejs";
@@ -7,7 +6,7 @@ export const runtime = "nodejs";
 /** Dev simulator completion. Only works while the (non-production) mock provider is active. */
 export async function POST(req: Request) {
   if (ageProvider()?.id !== "mock") return Response.json({ error: "Not available" }, { status: 404 });
-  const uid = (await cookies()).get(USER_COOKIE)?.value;
+  const uid = await getFanId();
   const form = await req.formData();
   const check = await getAgeCheck(String(form.get("check") ?? ""));
   if (!check || check.endUserId !== uid) return Response.json({ error: "Unknown check" }, { status: 404 });

@@ -295,4 +295,41 @@ CREATE TABLE IF NOT EXISTS build_artifacts (
   produced_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Fan accounts (email magic-link login). A fan_account owns one "primary" end_user id that is
+-- never stored in a device cookie; anonymous device end_users are merged into it on login.
+CREATE TABLE IF NOT EXISTS fan_accounts (
+  id text PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  primary_end_user_id text NOT NULL UNIQUE,
+  email_verified_at timestamptz,
+  last_login_at timestamptz,
+  deleted_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE end_users ADD COLUMN IF NOT EXISTS account_id text;
+ALTER TABLE end_users ADD COLUMN IF NOT EXISTS anon_message_count integer NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS end_users_account_idx ON end_users (account_id);
+CREATE TABLE IF NOT EXISTS fan_login_tokens (
+  id text PRIMARY KEY,
+  email text NOT NULL,
+  host text NOT NULL,
+  return_path text NOT NULL DEFAULT '/',
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fan_login_tokens_email_idx ON fan_login_tokens (email);
+CREATE TABLE IF NOT EXISTS fan_sessions (
+  id text PRIMARY KEY,
+  account_id text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  user_agent text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fan_sessions_account_idx ON fan_sessions (account_id);
+-- One welcome grant per email address, ever (keyed by an HMAC of the email, kept after deletion).
+CREATE TABLE IF NOT EXISTS fan_welcome_claims (
+  email_hash text PRIMARY KEY,
+  claimed_at timestamptz NOT NULL DEFAULT now()
+);
 `;

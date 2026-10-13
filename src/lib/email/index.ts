@@ -14,7 +14,19 @@ export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY);
 const fromAddress = () => process.env.EMAIL_FROM || "SnowBots <onboarding@resend.dev>";
 
 export async function sendEmail(msg: { to: string; subject: string; html: string; text: string; idempotencyKey?: string }): Promise<SendResult> {
+  // Mock sender for headless tests (globalThis.__sbTestMailbox) and local e2e (EMAIL_DEV_OUTBOX file).
+  const box = (globalThis as { __sbTestMailbox?: (typeof msg)[] }).__sbTestMailbox;
+  if (box) {
+    box.push(msg);
+    return { ok: true, logged: true };
+  }
   const key = process.env.RESEND_API_KEY;
+  const outbox = process.env.EMAIL_DEV_OUTBOX;
+  if (!key && outbox && !process.env.VERCEL) {
+    const fs = await import("node:fs");
+    fs.appendFileSync(outbox, JSON.stringify({ to: msg.to, subject: msg.subject, text: msg.text }) + "\n");
+    return { ok: true, logged: true };
+  }
   if (!key) {
     // Dev / not-yet-configured fallback. In production these logs are visible only to the project owner.
     console.warn(`[email] RESEND_API_KEY not set — not sent. To: ${msg.to} | ${msg.subject}\n${msg.text}`);

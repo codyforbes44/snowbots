@@ -165,6 +165,10 @@ export const endUsers = pgTable("end_users", {
   /** 18+ self-attestation + Terms acceptance (lightweight gate in front of real age verification). */
   adultAttestedAt: timestamp("adult_attested_at", { withTimezone: true }),
   termsVersion: text("terms_version"),
+  /** Set once this device/identity is linked to a fan account (see fan_accounts). */
+  accountId: text("account_id"),
+  /** Messages sent while signed out on this device (FAN_ANON_MESSAGE_LIMIT login wall). Never moved on merge. */
+  anonMessageCount: integer("anon_message_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -498,3 +502,37 @@ export const botKnowledge = pgTable(
   },
   (t) => [index("bot_knowledge_bot_idx").on(t.botId)],
 );
+
+export const fanAccounts = pgTable("fan_accounts", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  primaryEndUserId: text("primary_end_user_id").notNull().unique(),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const fanLoginTokens = pgTable("fan_login_tokens", {
+  /** sha256 of the raw token; the raw value only exists in the emailed link. */
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  host: text("host").notNull(),
+  returnPath: text("return_path").notNull().default("/"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const fanSessions = pgTable("fan_sessions", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  userAgent: text("user_agent").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const fanWelcomeClaims = pgTable("fan_welcome_claims", {
+  emailHash: text("email_hash").primaryKey(),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+});

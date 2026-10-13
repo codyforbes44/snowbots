@@ -5,6 +5,7 @@ import { useChat } from "ai/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Message } from "ai";
 import { ChatPhoto, PhotoNotice } from "./chat-photo";
+import { FanSignIn } from "./fan-sign-in";
 
 type Relationship = { xp: number; level: number; affection: number; streakDays: number; nextLevelXp: number };
 
@@ -20,9 +21,11 @@ type Props = {
   };
   initialMessages: Message[];
   mockMode: boolean;
+  fan: { loggedIn: boolean; anonLeft: number | null; returnPath: string };
 };
 
-export function ChatClient({ bot, initialMessages, mockMode }: Props) {
+export function ChatClient({ bot, initialMessages, mockMode, fan }: Props) {
+  const [anonLeft, setAnonLeft] = useState<number | null>(fan.anonLeft);
   const [state, setState] = useState<{ relationship: Relationship | null; memories: string[]; balance: number | null }>({
     relationship: null,
     memories: [],
@@ -45,8 +48,9 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
       setTimeout(() => setLevelUp(null), 3500);
     }
     prevLevel.current = lvl;
+    if (!fan.loggedIn && typeof next.anonLeft === "number") setAnonLeft(next.anonLeft);
     setState(next);
-  }, [bot.id]);
+  }, [bot.id, fan.loggedIn]);
 
   useEffect(() => {
     refreshState();
@@ -71,6 +75,7 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
   const levelFloor = rel ? 50 * (rel.level - 1) ** 2 : 0;
   const pct = rel ? Math.min(100, ((rel.xp - levelFloor) / Math.max(1, rel.nextLevelXp - levelFloor)) * 100) : 0;
   const busy = status === "submitted" || status === "streaming";
+  const loginWall = !fan.loggedIn && (anonLeft === 0 || Boolean(error?.message.includes("login_required")));
 
   return (
     <div
@@ -115,6 +120,9 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
             💎 {state.balance}
           </span>
         )}
+        <a href="/account" className="btn-ghost px-3 py-1.5 text-xs" title={fan.loggedIn ? "Your account" : "Sign in"}>
+          {fan.loggedIn ? "👤" : "Sign in"}
+        </a>
         <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setShowMemories((s) => !s)}>
           🧠 {state.memories.length}
         </button>
@@ -123,6 +131,13 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
       {mockMode && (
         <div className="bg-amber-500/10 px-4 py-1.5 text-center text-xs text-amber-300">
           Dev mock mode — set OPENROUTER_API_KEY for real AI replies.
+        </div>
+      )}
+
+      {!fan.loggedIn && !loginWall && anonLeft !== null && anonLeft <= 5 && (
+        <div className="bg-white/5 px-4 py-1.5 text-center text-xs text-muted" data-testid="anon-banner">
+          {anonLeft} free message{anonLeft === 1 ? "" : "s"} left. <a href="/account" className="underline">Sign in</a> to keep chatting and save
+          your history.
         </div>
       )}
 
@@ -168,7 +183,7 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
                 <span className="animate-pulse">•••</span>
               </div>
             )}
-            {error && (
+            {error && !loginWall && (
               <p className="text-center text-xs text-red-400">
                 {error.message.includes("age_attestation_required")
                   ? "Please confirm you're 18+ to keep chatting. Reload the page to continue."
@@ -205,8 +220,20 @@ export function ChatClient({ bot, initialMessages, mockMode }: Props) {
         )}
       </div>
 
+      {loginWall && (
+        <div className="border-t border-white/10 p-4" data-testid="login-wall">
+          <div className="mx-auto max-w-md text-center">
+            <p className="text-sm font-medium">Sign in to keep chatting with {bot.name}</p>
+            <p className="mt-1 text-xs text-muted">Free, no password. We&apos;ll email you a link, and your chat and progress come with you.</p>
+            <div className="mt-3">
+              <FanSignIn returnPath={fan.returnPath} compact cta="Send link" />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Composer */}
-      <form onSubmit={handleSubmit} className="border-t border-white/10 p-3">
+      <form onSubmit={handleSubmit} className={`border-t border-white/10 p-3 ${loginWall ? "hidden" : ""}`}>
         <div className="mx-auto flex max-w-2xl gap-2">
           <input
             className="input flex-1 rounded-full px-4 py-3"
